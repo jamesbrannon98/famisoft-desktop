@@ -1,15 +1,14 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { NavLink } from "react-router";
 import { cn } from "@/lib/utils";
-import { mainNav, settingsNav, type NavItem, type SectionId } from "./navigation";
+import { mainNav, settingsNav, type NavItem } from "./navigation";
 
 interface SidebarProps {
-  active: SectionId;
-  onSelect: (id: SectionId) => void;
   collapsed: boolean;
   onToggleCollapsed: () => void;
 }
 
-export function Sidebar({ active, onSelect, collapsed, onToggleCollapsed }: SidebarProps) {
+export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) {
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
 
@@ -30,33 +29,19 @@ export function Sidebar({ active, onSelect, collapsed, onToggleCollapsed }: Side
 
       <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-3">
         {mainNav.map((item) => (
-          <SidebarLink
-            key={item.id}
-            item={item}
-            active={item.id === active}
-            collapsed={collapsed}
-            onSelect={onSelect}
-          />
+          <SidebarLink key={item.path} item={item} collapsed={collapsed} />
         ))}
       </nav>
 
       <div className="flex flex-col gap-1 border-t border-sidebar-border p-3">
-        <SidebarLink
-          item={settingsNav}
-          active={settingsNav.id === active}
-          collapsed={collapsed}
-          onSelect={onSelect}
-        />
+        <SidebarLink item={settingsNav} collapsed={collapsed} />
         <button
           type="button"
           onClick={onToggleCollapsed}
           aria-label={toggleLabel}
           aria-expanded={!collapsed}
           title={toggleLabel}
-          className={cn(
-            "flex h-9 w-full items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap text-sidebar-foreground/80 transition-colors outline-none",
-            "hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-          )}
+          className={cn(rowClass, inactiveClass)}
         >
           <ToggleIcon className="size-4 shrink-0" aria-hidden />
           {!collapsed && "Collapse"}
@@ -66,34 +51,32 @@ export function Sidebar({ active, onSelect, collapsed, onToggleCollapsed }: Side
   );
 }
 
+// Fixed height (h-9): without it a row shrinks when its label hides, shifting the icons below it.
+const rowClass =
+  "flex h-9 w-full items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring";
+const activeClass = "bg-sidebar-accent font-medium text-sidebar-accent-foreground";
+const inactiveClass =
+  "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground";
+
 interface SidebarLinkProps {
   item: NavItem;
-  active: boolean;
   collapsed: boolean;
-  onSelect: (id: SectionId) => void;
 }
 
-function SidebarLink({ item, active, collapsed, onSelect }: SidebarLinkProps) {
+function SidebarLink({ item, collapsed }: SidebarLinkProps) {
   const Icon = item.icon;
   return (
-    <button
-      type="button"
-      aria-current={active ? "page" : undefined}
-      // When collapsed only the icon shows, so give the button its name and a hover tooltip.
+    <NavLink
+      to={item.path}
+      // "/" would otherwise count as active on every page.
+      end={item.path === "/"}
+      // When collapsed only the icon shows, so give the link its name and a hover tooltip.
       aria-label={collapsed ? item.label : undefined}
       title={collapsed ? item.label : undefined}
-      onClick={() => onSelect(item.id)}
-      className={cn(
-        // Fixed height: without it the row shrinks when the label hides, shifting icons below it.
-        "flex h-9 w-full items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap transition-colors outline-none",
-        "focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        active
-          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-          : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-      )}
+      className={({ isActive }) => cn(rowClass, isActive ? activeClass : inactiveClass)}
     >
       <Icon className="size-4 shrink-0" aria-hidden />
       {!collapsed && item.label}
-    </button>
+    </NavLink>
   );
 }

@@ -25,6 +25,12 @@ export default tseslint.config(
     files: ["src/components/ui/**/*.tsx"],
     rules: { "react-refresh/only-export-components": "off" },
   },
+  {
+    // The router file defines lazy-loaded pages next to the route table. Editing it just reloads
+    // the window instead of hot-swapping components, which is fine for a configuration file.
+    files: ["src/app/router.tsx"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
   // Turn off style rules that conflict with Prettier. Keep last.
   prettier,
 );
