@@ -10,9 +10,6 @@ dist-ssr/
 src-tauri/target/
 src-tauri/gen/schemas/
 
-# Tests
-coverage/
-
 # Logs
 logs/
 *.log
@@ -34,6 +31,3 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Local Claude Code settings (personal; the shared .claude/settings.json is tracked)
-.claude/settings.local.json
