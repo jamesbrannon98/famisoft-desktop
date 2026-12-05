@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { newId } from "@/lib/ids";
 import { nowIso } from "@/lib/dates";
-import type { BaseRecord, CollectionName } from "../schema";
+import type { AppData, BaseRecord, CollectionName } from "../schema";
 import { useDataStore } from "../store";
 
 /** The fields a caller may set. id and timestamps are managed by the repository. */
@@ -23,7 +23,10 @@ export function createRepository<T extends BaseRecord>(collection: CollectionNam
   }
 
   function replaceAll(records: T[]): void {
-    useDataStore.setState((state) => ({ data: { ...state.data, [collection]: records } }));
+    // T is the record type of `collection`; TypeScript can't link the two, hence the cast.
+    useDataStore.setState((state) => ({
+      data: { ...state.data, [collection]: records as unknown as AppData[CollectionName] },
+    }));
   }
 
   function findLive(id: string): T {

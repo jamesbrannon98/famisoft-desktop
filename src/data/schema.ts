@@ -11,18 +11,35 @@ export const baseRecordSchema = z.object({
 
 export type BaseRecord = z.infer<typeof baseRecordSchema>;
 
+/** A to-do item. */
+export const taskSchema = z.object({
+  ...baseRecordSchema.shape,
+  title: z.string(),
+  notes: z.optional(z.string()),
+  /** The day it's due, as a plain date ("YYYY-MM-DD"), not an instant. */
+  dueDate: z.optional(z.iso.date()),
+  /** 0 = none, 1 = low, 2 = medium, 3 = high. */
+  priority: z._default(z.int().check(z.minimum(0), z.maximum(3)), 0),
+  /** Set when the task is checked off; cleared when it's unchecked. */
+  completedAt: z.optional(z.iso.datetime()),
+});
+
+export type Task = z.infer<typeof taskSchema>;
+
 /** The version of the data file this build of the app writes. */
 export const CURRENT_VERSION = 1;
 
 /**
  * The whole data file. Each module adds its collection here as an array of records,
- * for example `tasks: z.array(taskSchema).default([])`.
+ * for example `tasks: z._default(z.array(taskSchema), [])`. A new collection with a default
+ * needs no upgrade: older files without it load with an empty list.
  *
  * Changing the shape of existing data means bumping CURRENT_VERSION and adding an
  * upgrade function in upgrades.ts, so older files still load.
  */
 export const dataFileSchema = z.object({
   version: z.literal(CURRENT_VERSION),
+  tasks: z._default(z.array(taskSchema), []),
 });
 
 export type DataFile = z.infer<typeof dataFileSchema>;
