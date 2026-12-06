@@ -2,12 +2,10 @@ import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { byTileOrder, projectsRepo } from "@/data/repositories/projectsRepo";
-import { tasksRepo } from "@/data/repositories/tasksRepo";
-import type { BoardStatus, Project } from "@/data/schema";
+import { tasksRepo, type StatusCounts } from "@/data/repositories/tasksRepo";
+import type { Project } from "@/data/schema";
 import { ProjectDialog } from "./ProjectDialog";
 import { ProjectTile } from "./ProjectTile";
-
-type Counts = Record<BoardStatus, number>;
 
 interface ProjectsViewProps {
   onOpen: (project: Project) => void;
@@ -15,7 +13,7 @@ interface ProjectsViewProps {
 
 export default function ProjectsView({ onOpen }: ProjectsViewProps) {
   const projects = projectsRepo.useList();
-  const tasks = tasksRepo.useList();
+  const countsByProject = tasksRepo.useCountsByProject();
   const [showArchived, setShowArchived] = useState(false);
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -29,17 +27,7 @@ export default function ProjectsView({ onOpen }: ProjectsViewProps) {
     };
   }, [projects]);
 
-  const countsByProject = useMemo(() => {
-    const counts = new Map<string, Counts>();
-    for (const task of tasks) {
-      if (!task.projectId) continue;
-      const entry = counts.get(task.projectId) ?? { toDo: 0, inProgress: 0, done: 0 };
-      entry[task.boardStatus] += 1;
-      counts.set(task.projectId, entry);
-    }
-    return counts;
-  }, [tasks]);
-  const countsOf = (project: Project): Counts =>
+  const countsOf = (project: Project): StatusCounts =>
     countsByProject.get(project.id) ?? { toDo: 0, inProgress: 0, done: 0 };
 
   function openNew() {
