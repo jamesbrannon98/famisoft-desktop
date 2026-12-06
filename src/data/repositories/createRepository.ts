@@ -4,17 +4,8 @@ import { nowIso } from "@/lib/dates";
 import type { AppData, BaseRecord, CollectionName } from "../schema";
 import { useDataStore } from "../store";
 
-/** The fields a caller may set. id and timestamps are managed by the repository. */
 export type EditableFields<T extends BaseRecord> = Omit<T, keyof BaseRecord>;
 
-/**
- * Builds the standard repository for one collection, e.g.
- * `export const tasksRepo = createRepository<Task>("tasks")`.
- *
- * Reads and writes are async, so the storage behind them can change without touching the UI.
- * `useList()` is the exception: a React hook that re-renders when the collection changes.
- * Deleted records are kept (with `deletedAt` set) but never returned.
- */
 export function createRepository<T extends BaseRecord>(collection: CollectionName) {
   const all = (): T[] => collectionOf(useDataStore.getState().data);
 
@@ -23,7 +14,6 @@ export function createRepository<T extends BaseRecord>(collection: CollectionNam
   }
 
   function replaceAll(records: T[]): void {
-    // T is the record type of `collection`; TypeScript can't link the two, hence the cast.
     useDataStore.setState((state) => ({
       data: { ...state.data, [collection]: records as unknown as AppData[CollectionName] },
     }));
@@ -57,14 +47,34 @@ export function createRepository<T extends BaseRecord>(collection: CollectionNam
       return updated;
     },
 
-    /** Soft delete: the record stays in the file with `deletedAt` set. */
     async remove(id: string): Promise<void> {
       const now = nowIso();
       const deleted = { ...findLive(id), deletedAt: now, updatedAt: now };
       replaceAll(all().map((r) => (r.id === id ? deleted : r)));
     },
 
-    /** Live list of records for React components. */
+    async updateMany(ids: string[], changes: Partial<EditableFields<T>>): Promise<void> {
+      if (ids.length === 0) return;
+      const now = nowIso();
+      const toUpdate = new Set(ids);
+      replaceAll(
+        all().map((r) =>
+          toUpdate.has(r.id) && !r.deletedAt ? { ...r, ...changes, updatedAt: now } : r,
+        ),
+      );
+    },
+
+    async removeMany(ids: string[]): Promise<void> {
+      if (ids.length === 0) return;
+      const now = nowIso();
+      const toDelete = new Set(ids);
+      replaceAll(
+        all().map((r) =>
+          toDelete.has(r.id) && !r.deletedAt ? { ...r, deletedAt: now, updatedAt: now } : r,
+        ),
+      );
+    },
+
     useList(): T[] {
       const records = useDataStore((state) => collectionOf(state.data));
       return useMemo(() => records.filter((r) => !r.deletedAt), [records]);

@@ -1,57 +1,90 @@
 import * as z from "zod/mini";
 
-/** Fields every record has. Set by the repositories, never by the UI. */
 export const baseRecordSchema = z.object({
   id: z.string(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  /** Set when the record is deleted. Deleted records stay in the file but are hidden. */
   deletedAt: z.optional(z.iso.datetime()),
 });
 
 export type BaseRecord = z.infer<typeof baseRecordSchema>;
 
-/** A to-do item. */
+export const boardStatuses = ["toDo", "inProgress", "done"] as const;
+export type BoardStatus = (typeof boardStatuses)[number];
+
+export const projectColors = [
+  "blue",
+  "teal",
+  "green",
+  "amber",
+  "orange",
+  "red",
+  "pink",
+  "violet",
+  "slate",
+] as const;
+export type ProjectColor = (typeof projectColors)[number];
+
+export const projectSchema = z.object({
+  ...baseRecordSchema.shape,
+  title: z.string(),
+  description: z.optional(z.string()),
+  color: z.enum(projectColors),
+  archivedAt: z.optional(z.iso.datetime()),
+  sortOrder: z.number(),
+});
+
+export type Project = z.infer<typeof projectSchema>;
+
 export const taskSchema = z.object({
   ...baseRecordSchema.shape,
   title: z.string(),
   notes: z.optional(z.string()),
-  /** The day it's due, as a plain date ("YYYY-MM-DD"), not an instant. */
   dueDate: z.optional(z.iso.date()),
-  /** 0 = none, 1 = low, 2 = medium, 3 = high. */
-  priority: z._default(z.int().check(z.minimum(0), z.maximum(3)), 0),
-  /** Set when the task is checked off; cleared when it's unchecked. */
+  projectId: z.optional(z.string()),
+  boardStatus: z.enum(boardStatuses),
+  sortOrder: z.number(),
   completedAt: z.optional(z.iso.datetime()),
+  hiddenAt: z.optional(z.iso.datetime()),
 });
 
 export type Task = z.infer<typeof taskSchema>;
 
-/** The version of the data file this build of the app writes. */
-export const CURRENT_VERSION = 1;
+export const settingsSchema = z.object({
+  hideCompletedTasks: z._default(
+    z.enum([
+      "never",
+      "after1Day",
+      "after7Days",
+      "after30Days",
+      "startOfDay",
+      "startOfWeek",
+      "startOfMonth",
+    ]),
+    "never",
+  ),
+});
 
-/**
- * The whole data file. Each module adds its collection here as an array of records,
- * for example `tasks: z._default(z.array(taskSchema), [])`. A new collection with a default
- * needs no upgrade: older files without it load with an empty list.
- *
- * Changing the shape of existing data means bumping CURRENT_VERSION and adding an
- * upgrade function in upgrades.ts, so older files still load.
- */
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const CURRENT_VERSION = 4;
+
 export const dataFileSchema = z.object({
   version: z.literal(CURRENT_VERSION),
   tasks: z._default(z.array(taskSchema), []),
+  projects: z._default(z.array(projectSchema), []),
+  settings: z._default(settingsSchema, () => settingsSchema.parse({})),
 });
 
 export type DataFile = z.infer<typeof dataFileSchema>;
 
-/** Collections in the data file, i.e. everything except `version`. */
 export type AppData = Omit<DataFile, "version">;
 
-/** The names of the collections, e.g. "tasks". */
-export type CollectionName = keyof AppData;
+export type CollectionName = {
+  [K in keyof AppData]: AppData[K] extends BaseRecord[] ? K : never;
+}[keyof AppData];
 
 export function emptyData(): AppData {
-  // Parsing a bare file fills every collection with its default (an empty list).
   const { version: _version, ...data } = dataFileSchema.parse({ version: CURRENT_VERSION });
   return data;
 }
