@@ -4,13 +4,11 @@ import { useSearchParams } from "react-router";
 import { SegmentedControl, type SegmentedOption } from "@/components/SegmentedControl";
 import { Button } from "@/components/ui/button";
 import { projectsRepo } from "@/data/repositories/projectsRepo";
-import { settingsRepo } from "@/data/repositories/settingsRepo";
 import { tasksRepo } from "@/data/repositories/tasksRepo";
 import type { Project, Task } from "@/data/schema";
 import { projectColorStyles } from "@/features/projects/colors";
 import { cn } from "@/lib/utils";
 import { Board } from "./Board";
-import { hideCutoff, useNow } from "./hiddenCompleted";
 import { orderTasks } from "./orderTasks";
 import { ProjectLabelsContext } from "./projectLabelsContext";
 import { TaskDialog } from "./TaskDialog";
@@ -24,8 +22,6 @@ const viewOptions: SegmentedOption<View>[] = [
   { value: "board", label: "Board", icon: SquareKanban },
   { value: "projects", label: "Projects", icon: LayoutGrid },
 ];
-
-const REFRESH_EVERY_MS = 10 * 60 * 1000;
 
 export default function TasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -91,16 +87,14 @@ interface BoardViewProps {
 
 function BoardView({ projectsById, filterProject }: BoardViewProps) {
   const tasks = tasksRepo.useList();
-  const { hideCompletedTasks: hideRule, hideCompletedTasksAt: hideAt } = settingsRepo.useSettings();
-  const now = useNow(REFRESH_EVERY_MS);
 
   const columns = useMemo(() => {
     const shown = filterProject
       ? tasks.filter((t) => t.projectId === filterProject.id)
       :
-       tasks.filter((t) => !t.projectId || !projectsById.get(t.projectId)?.archivedAt);
-    return orderTasks(shown, hideCutoff(hideRule, hideAt, now));
-  }, [tasks, projectsById, filterProject, hideRule, hideAt, now]);
+        tasks.filter((t) => !t.projectId || !projectsById.get(t.projectId)?.archivedAt);
+    return orderTasks(shown);
+  }, [tasks, projectsById, filterProject]);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Task | undefined>();
