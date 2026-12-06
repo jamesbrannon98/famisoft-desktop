@@ -25,25 +25,17 @@ const viewOptions: SegmentedOption<View>[] = [
   { value: "projects", label: "Projects", icon: LayoutGrid },
 ];
 
-/** Re-check time-based hiding this often, so e.g. "start of each day" applies soon after midnight. */
 const REFRESH_EVERY_MS = 10 * 60 * 1000;
 
-/**
- * The Tasks page: the board (every task in To Do, In Progress or Done) or the project tiles.
- * What's showing is kept in the address, so it survives leaving and coming back:
- * `?view=projects` for the tiles, `?project=<id>` for the board filtered to one project.
- */
 export default function TasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const view: View = searchParams.get("view") === "projects" ? "projects" : "board";
 
   const projects = projectsRepo.useList();
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
-  // A filter for a project that no longer exists (e.g. deleted) is ignored.
   const filterProject = projectsById.get(searchParams.get("project") ?? "");
 
   function setView(next: View) {
-    // Switching views clears the project filter.
     setSearchParams(next === "projects" ? { view: "projects" } : {}, { replace: true });
   }
 
@@ -73,7 +65,6 @@ export default function TasksPage() {
   );
 }
 
-/** Says which project the board is showing, with a way back to all tasks. */
 function ProjectFilterBar({ project, onClear }: { project: Project; onClear: () => void }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
@@ -95,26 +86,23 @@ function ProjectFilterBar({ project, onClear }: { project: Project; onClear: () 
 
 interface BoardViewProps {
   projectsById: Map<string, Project>;
-  /** Show only this project's tasks. Without it, every task except archived projects'. */
   filterProject?: Project;
 }
 
-/** The board: To Do, In Progress and Done. */
 function BoardView({ projectsById, filterProject }: BoardViewProps) {
   const tasks = tasksRepo.useList();
-  const hideRule = settingsRepo.useSettings().hideCompletedTasks;
+  const { hideCompletedTasks: hideRule, hideCompletedTasksAt: hideAt } = settingsRepo.useSettings();
   const now = useNow(REFRESH_EVERY_MS);
 
   const columns = useMemo(() => {
     const shown = filterProject
       ? tasks.filter((t) => t.projectId === filterProject.id)
-      : // Archived projects' tasks leave the board until the project is unarchived.
-        tasks.filter((t) => !t.projectId || !projectsById.get(t.projectId)?.archivedAt);
-    return orderTasks(shown, hideCutoff(hideRule, now));
-  }, [tasks, projectsById, filterProject, hideRule, now]);
+      :
+       tasks.filter((t) => !t.projectId || !projectsById.get(t.projectId)?.archivedAt);
+    return orderTasks(shown, hideCutoff(hideRule, hideAt, now));
+  }, [tasks, projectsById, filterProject, hideRule, hideAt, now]);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  /** The task in the edit dialog. Kept after closing, so the dialog can animate out. */
   const [editing, setEditing] = useState<Task | undefined>();
 
   function openTask(task: Task) {

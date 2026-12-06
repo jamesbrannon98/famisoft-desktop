@@ -63,6 +63,7 @@ export const settingsSchema = z.object({
     ]),
     "never",
   ),
+  hideCompletedTasksAt: z._default(z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/)), "00:00"),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

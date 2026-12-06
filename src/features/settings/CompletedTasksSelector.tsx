@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { SegmentedControl, type SegmentedOption } from "@/components/SegmentedControl";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { settingsRepo } from "@/data/repositories/settingsRepo";
 import type { HideRule } from "@/features/tasks/hiddenCompleted";
+import { settingsControlWidth } from "./controlWidth";
 
 type Mode = "never" | "after" | "schedule";
 type AfterRule = Extract<HideRule, `after${string}`>;
@@ -30,15 +33,11 @@ function modeOf(rule: HideRule): Mode {
   return rule.startsWith("after") ? "after" : "schedule";
 }
 
-/**
- * When completed tasks are hidden automatically, in two steps: first Never / After a while /
- * On a schedule, then (for the last two) how long or how often.
- */
 export function CompletedTasksSelector() {
-  const rule = settingsRepo.useSettings().hideCompletedTasks;
+  const { hideCompletedTasks: rule, hideCompletedTasksAt: time } = settingsRepo.useSettings();
+  const timeId = useId();
   const mode = modeOf(rule);
 
-  // The detail last picked in each mode, so switching modes back and forth keeps it.
   const [lastAfter, setLastAfter] = useState<AfterRule>(
     mode === "after" ? (rule as AfterRule) : "after7Days",
   );
@@ -63,12 +62,14 @@ export function CompletedTasksSelector() {
         options={modeOptions}
         value={mode}
         onChange={chooseMode}
+        className={settingsControlWidth}
       />
 
       {mode === "after" && (
         <SegmentedControl
           label="How long after completion"
           options={afterOptions}
+          className={settingsControlWidth}
           value={rule as AfterRule}
           onChange={(next) => {
             setLastAfter(next);
@@ -78,20 +79,30 @@ export function CompletedTasksSelector() {
       )}
 
       {mode === "schedule" && (
-        <>
+        <div className="flex items-stretch gap-3">
           <SegmentedControl
             label="How often"
             options={scheduleOptions}
+            className={settingsControlWidth}
             value={rule as ScheduleRule}
             onChange={(next) => {
               setLastSchedule(next);
               save(next);
             }}
           />
-          <p className="text-sm text-muted-foreground">
-            Hidden at midnight, local time. Weeks start on Monday.
-          </p>
-        </>
+          <Label htmlFor={timeId}>at</Label>
+          <Input
+            id={timeId}
+            type="time"
+            required
+            value={time}
+            onChange={(e) => {
+              if (e.target.value)
+                void settingsRepo.update({ hideCompletedTasksAt: e.target.value });
+            }}
+            className="h-auto w-auto"
+          />
+        </div>
       )}
     </div>
   );

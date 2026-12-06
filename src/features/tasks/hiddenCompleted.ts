@@ -6,12 +6,20 @@ export type HideRule = Settings["hideCompletedTasks"];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Completed tasks finished before the returned instant are hidden, or null for "never".
- * "Start of" rules use local time: e.g. at the start of each day, anything completed
- * before midnight today is hidden.
- */
-export function hideCutoff(rule: HideRule, now: Date): Date | null {
+function lastScheduled(startOf: (date: Date) => Date, time: string, now: Date): Date {
+  const [hours, minutes] = time.split(":").map(Number);
+  const at = (day: Date) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
+
+  const candidate = at(startOf(now));
+  if (candidate <= now) return candidate;
+  // This period's time hasn't come yet: use the previous period's.
+  const dayBefore = startOf(now);
+  dayBefore.setDate(dayBefore.getDate() - 1);
+  return at(startOf(dayBefore));
+}
+
+export function hideCutoff(rule: HideRule, time: string, now: Date): Date | null {
   switch (rule) {
     case "never":
       return null;
@@ -22,28 +30,20 @@ export function hideCutoff(rule: HideRule, now: Date): Date | null {
     case "after30Days":
       return new Date(now.getTime() - 30 * DAY_MS);
     case "startOfDay":
-      return startOfLocalDay(now);
+      return lastScheduled(startOfLocalDay, time, now);
     case "startOfWeek":
-      return startOfLocalWeek(now);
+      return lastScheduled(startOfLocalWeek, time, now);
     case "startOfMonth":
-      return startOfLocalMonth(now);
+      return lastScheduled(startOfLocalMonth, time, now);
   }
 }
 
-/**
- * Whether a completed task is left out of the list: hidden by hand ("Clear completed"),
- * or older than the "Hide completed tasks" setting allows. Open tasks are never hidden.
- */
 export function isHidden(task: Task, cutoff: Date | null): boolean {
   if (!task.completedAt) return false;
   if (task.hiddenAt) return true;
   return cutoff !== null && task.completedAt < cutoff.toISOString();
 }
 
-/**
- * The current time, refreshed every `everyMs`, so time-based hiding (e.g. at midnight)
- * takes effect while the page stays open. Nothing is written; the list just re-renders.
- */
 export function useNow(everyMs: number): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
