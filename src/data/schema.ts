@@ -45,30 +45,15 @@ export const taskSchema = z.object({
   boardStatus: z.enum(boardStatuses),
   sortOrder: z.number(),
   completedAt: z.optional(z.iso.datetime()),
-  hiddenAt: z.optional(z.iso.datetime()),
 });
 
 export type Task = z.infer<typeof taskSchema>;
 
-export const settingsSchema = z.object({
-  hideCompletedTasks: z._default(
-    z.enum([
-      "never",
-      "after1Day",
-      "after7Days",
-      "after30Days",
-      "startOfDay",
-      "startOfWeek",
-      "startOfMonth",
-    ]),
-    "never",
-  ),
-  hideCompletedTasksAt: z._default(z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/)), "00:00"),
-});
+export const settingsSchema = z.object({});
 
 export type Settings = z.infer<typeof settingsSchema>;
 
-export const CURRENT_VERSION = 4;
+export const CURRENT_VERSION = 5;
 
 export const dataFileSchema = z.object({
   version: z.literal(CURRENT_VERSION),

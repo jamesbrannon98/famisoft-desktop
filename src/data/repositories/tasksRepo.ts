@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { nowIso } from "@/lib/dates";
 import type { BoardStatus, Task } from "../schema";
 import { createRepository, type EditableFields } from "./createRepository";
@@ -14,7 +15,7 @@ function statusChanges(task: Task, status: BoardStatus): Partial<EditableFields<
       ? { boardStatus: status }
       : { boardStatus: status, completedAt: nowIso() };
   }
-  return { boardStatus: status, completedAt: undefined, hiddenAt: undefined };
+  return { boardStatus: status, completedAt: undefined };
 }
 
 async function edgeOrder(id: string, status: BoardStatus, edge: "first" | "last"): Promise<number> {
@@ -24,9 +25,7 @@ async function edgeOrder(id: string, status: BoardStatus, edge: "first" | "last"
   return edge === "first" ? Math.min(...orders) - 1 : Math.floor(Math.max(...orders)) + 1;
 }
 
-export function isClearableHistory(task: Task): boolean {
-  return Boolean(task.completedAt) && !task.projectId;
-}
+export type StatusCounts = Record<BoardStatus, number>;
 
 export const tasksRepo = {
   ...base,
@@ -75,14 +74,18 @@ export const tasksRepo = {
     }
   },
 
-  async hideCompleted(): Promise<void> {
-    const tasks = await base.list();
-    const ids = tasks.filter((t) => t.completedAt && !t.hiddenAt).map((t) => t.id);
-    await base.updateMany(ids, { hiddenAt: nowIso() });
-  },
-
-  async deleteCompleted(): Promise<void> {
-    const tasks = await base.list();
-    await base.removeMany(tasks.filter(isClearableHistory).map((t) => t.id));
+  useCountsByProject(): Map<string, StatusCounts> {
+    const tasks = base.useListWithDeleted();
+    return useMemo(() => {
+      const counts = new Map<string, StatusCounts>();
+      for (const task of tasks) {
+        if (!task.projectId) continue;
+        if (task.deletedAt && task.boardStatus !== "done") continue;
+        const entry = counts.get(task.projectId) ?? { toDo: 0, inProgress: 0, done: 0 };
+        entry[task.boardStatus] += 1;
+        counts.set(task.projectId, entry);
+      }
+      return counts;
+    }, [tasks]);
   },
 };

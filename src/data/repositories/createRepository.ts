@@ -79,5 +79,9 @@ export function createRepository<T extends BaseRecord>(collection: CollectionNam
       const records = useDataStore((state) => collectionOf(state.data));
       return useMemo(() => records.filter((r) => !r.deletedAt), [records]);
     },
+
+    useListWithDeleted(): T[] {
+      return useDataStore((state) => collectionOf(state.data));
+    },
   };
 }

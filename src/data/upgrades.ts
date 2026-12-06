@@ -45,6 +45,22 @@ const upgrades: Record<number, (data: RawData) => RawData> = {
       ),
     };
   },
+
+  4: (data) => {
+    const tasks = Array.isArray(data.tasks) ? (data.tasks as Record<string, unknown>[]) : [];
+    const settings = (data.settings ?? {}) as Record<string, unknown>;
+    const {
+      hideCompletedTasks: _hideCompletedTasks,
+      hideCompletedTasksAt: _hideCompletedTasksAt,
+      ...rest
+    } = settings;
+    return {
+      ...data,
+      version: 5,
+      tasks: tasks.map(({ hiddenAt: _hiddenAt, ...task }) => task),
+      settings: rest,
+    };
+  },
 };
 
 export class DataFileTooNewError extends Error {
