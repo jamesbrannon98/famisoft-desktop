@@ -2,7 +2,6 @@ interface PlaceholderPageProps {
   title: string;
 }
 
-/** Temporary page for a module that hasn't been built yet. */
 export function PlaceholderPage({ title }: PlaceholderPageProps) {
   return (
     <div className="mx-auto max-w-5xl px-8 py-6">
