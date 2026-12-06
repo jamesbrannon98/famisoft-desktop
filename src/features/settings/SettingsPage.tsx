@@ -1,3 +1,5 @@
+import { ClearHistoryButton } from "./ClearHistoryButton";
+import { CompletedTasksSelector } from "./CompletedTasksSelector";
 import { ThemeSelector } from "./ThemeSelector";
 
 export default function SettingsPage() {
@@ -17,6 +19,32 @@ export default function SettingsPage() {
             </p>
           </div>
           <ThemeSelector />
+        </div>
+      </section>
+
+      <section aria-labelledby="tasks-heading" className="mt-8">
+        <h2 id="tasks-heading" className="text-lg font-medium">
+          Tasks
+        </h2>
+        <div className="mt-3 rounded-lg border p-4">
+          <div className="font-medium">Hide completed tasks</div>
+          <p className="text-sm text-muted-foreground">
+            Choose when tasks you've checked off are hidden from the Done column. They aren't
+            deleted: you can show them again on the Tasks page.
+          </p>
+          <div className="mt-4">
+            <CompletedTasksSelector />
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-6 rounded-lg border p-4">
+          <div>
+            <div className="font-medium">Clear task history</div>
+            <p className="text-sm text-muted-foreground">
+              Delete all completed tasks, including hidden ones. Open tasks and tasks in a project
+              aren't affected.
+            </p>
+          </div>
+          <ClearHistoryButton />
         </div>
       </section>
     </div>
