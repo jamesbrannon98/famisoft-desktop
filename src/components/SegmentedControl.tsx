@@ -8,11 +8,11 @@ export interface SegmentedOption<T extends string> {
 }
 
 interface SegmentedControlProps<T extends string> {
-  /** Accessible name for the group, and the radio buttons' `name`. */
   label: string;
   options: SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  className?: string;
 }
 
 export function SegmentedControl<T extends string>({
@@ -20,12 +20,16 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  className,
 }: SegmentedControlProps<T>) {
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex rounded-lg border bg-muted p-1"
+      className={cn(
+        "inline-grid auto-cols-fr grid-flow-col rounded-lg border bg-muted p-1",
+        className,
+      )}
     >
       {options.map(({ value: optionValue, label: optionLabel, icon: Icon }) => {
         const checked = value === optionValue;
@@ -33,7 +37,7 @@ export function SegmentedControl<T extends string>({
           <label
             key={optionValue}
             className={cn(
-              "flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
+              "flex cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
               "has-focus-visible:ring-2 has-focus-visible:ring-ring",
               checked
                 ? "bg-background font-medium text-foreground"
