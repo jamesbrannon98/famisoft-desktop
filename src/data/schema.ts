@@ -49,16 +49,42 @@ export const taskSchema = z.object({
 
 export type Task = z.infer<typeof taskSchema>;
 
-export const settingsSchema = z.object({});
+export const eventSchema = z.object({
+  ...baseRecordSchema.shape,
+  title: z.string(),
+  description: z.optional(z.string()),
+  location: z.optional(z.string()),
+  color: z.optional(z.enum(projectColors)),
+  allDay: z.boolean(),
+  startAt: z.optional(z.iso.datetime()),
+  endAt: z.optional(z.iso.datetime()),
+  startDate: z.optional(z.iso.date()),
+  endDate: z.optional(z.iso.date()),
+  timeZone: z.string(),
+  recurrence: z.optional(z.string()),
+  exceptions: z.optional(z.array(z.string())),
+  recurringEventId: z.optional(z.string()),
+  originalStart: z.optional(z.string()),
+});
+
+export type CalendarEvent = z.infer<typeof eventSchema>;
+
+export const weekStarts = ["sunday", "monday"] as const;
+export type WeekStart = (typeof weekStarts)[number];
+
+export const settingsSchema = z.object({
+  weekStartsOn: z._default(z.enum(weekStarts), "sunday"),
+});
 
 export type Settings = z.infer<typeof settingsSchema>;
 
-export const CURRENT_VERSION = 5;
+export const CURRENT_VERSION = 6;
 
 export const dataFileSchema = z.object({
   version: z.literal(CURRENT_VERSION),
   tasks: z._default(z.array(taskSchema), []),
   projects: z._default(z.array(projectSchema), []),
+  events: z._default(z.array(eventSchema), []),
   settings: z._default(settingsSchema, () => settingsSchema.parse({})),
 });
 

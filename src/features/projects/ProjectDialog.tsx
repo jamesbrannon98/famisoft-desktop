@@ -13,9 +13,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { projectsRepo } from "@/data/repositories/projectsRepo";
 import { tasksRepo } from "@/data/repositories/tasksRepo";
-import { projectColors, type Project, type ProjectColor } from "@/data/schema";
+import type { Project, ProjectColor } from "@/data/schema";
 import { cn } from "@/lib/utils";
-import { projectColorStyles } from "./colors";
+import { ColorPicker } from "./ColorPicker";
 
 interface ProjectDialogProps {
   open: boolean;
@@ -97,34 +97,7 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: () => voi
         />
       </div>
 
-      <fieldset className="grid gap-1.5">
-        <legend className="mb-1.5 text-sm leading-none font-medium">Color</legend>
-        <div className="flex flex-wrap gap-2">
-          {projectColors.map((value) => {
-            const { label, swatch } = projectColorStyles[value];
-            return (
-              <label
-                key={value}
-                title={label}
-                className={cn(
-                  "size-7 cursor-pointer rounded-full ring-offset-2 ring-offset-background has-checked:ring-2 has-checked:ring-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring",
-                  swatch,
-                )}
-              >
-                <input
-                  type="radio"
-                  name="project-color"
-                  value={value}
-                  checked={color === value}
-                  onChange={() => setColor(value)}
-                  className="sr-only"
-                  aria-label={label}
-                />
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <ColorPicker name="project-color" value={color} onChange={setColor} />
 
       <DialogFooter className="sm:justify-between">
         {!project ? (

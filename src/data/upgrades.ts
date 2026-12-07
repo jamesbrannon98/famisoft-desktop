@@ -61,6 +61,8 @@ const upgrades: Record<number, (data: RawData) => RawData> = {
       settings: rest,
     };
   },
+
+  5: (data) => ({ ...data, version: 6 }),
 };
 
 export class DataFileTooNewError extends Error {

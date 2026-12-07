@@ -1,4 +1,5 @@
 import { ThemeSelector } from "./ThemeSelector";
+import { WeekStartSelector } from "./WeekStartSelector";
 
 export default function SettingsPage() {
   return (
@@ -17,6 +18,21 @@ export default function SettingsPage() {
             </p>
           </div>
           <ThemeSelector />
+        </div>
+      </section>
+
+      <section aria-labelledby="calendar-heading" className="mt-8">
+        <h2 id="calendar-heading" className="text-lg font-medium">
+          Calendar
+        </h2>
+        <div className="mt-3 flex items-center justify-between gap-6 rounded-lg border p-4">
+          <div>
+            <div className="font-medium">Week starts on</div>
+            <p className="text-sm text-muted-foreground">
+              The first day of the week in the calendar.
+            </p>
+          </div>
+          <WeekStartSelector />
         </div>
       </section>
     </div>
